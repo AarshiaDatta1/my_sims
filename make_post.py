@@ -13,3 +13,6 @@ gmsh.model.occ.synchronize()
 gmsh.write("cad/post.step")
 gmsh.finalize()
 print("Saved cad/post.step")
+import subprocess
+subprocess.run(["python", "view_post.py", "cad/post.step"])
+subprocess.run(["explorer.exe", "post.png"])
