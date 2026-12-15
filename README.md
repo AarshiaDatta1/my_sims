@@ -9,7 +9,6 @@ The stack, from bottom to top:
 
 | Part | Material |	CAD File |
 |---|---|---|
-  
 |Base | Aluminum 6061-T6  | Thorlabs BA2 base| 
 |Post | Stainless Steel 304	| LIGO post D1400377-2 (0.75" diameter, 2.625" tall)	|
 |Mount| Stainless steel 304	| Thorlabs Polaris-K1 mirror mount	|
