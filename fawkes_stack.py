@@ -28,6 +28,7 @@ BLOCK_W = 2 * INCH
 BLOCK_H = 2 * (COM_Z - POST_L)
 BLOCK_T = MOUNT_VOL / (BLOCK_W * BLOCK_H)
 
+
 # ---- 1. Build the stack (same as build_stack_block.py) ----
 gmsh.initialize()
 gmsh.option.setNumber("General.Terminal", 0)
@@ -182,7 +183,7 @@ for i, (f, m) in enumerate(zip(freqs, modes), start=1):
 
 
 
-
+# ---- 5. Graphs of modes for table shaking ----
 
 import matplotlib
 matplotlib.use("Agg")
@@ -273,16 +274,10 @@ lo, hi = ax.get_ylim()
 ax2.set_ylim(lo * TABLE_MOTION * 1e9, hi * TABLE_MOTION * 1e9)
 ax2.set_ylabel(f"Mirror motion (nm) if table shakes {TABLE_MOTION*1e9:g} nm")
 
-
-
-
-
-
-
 plt.tight_layout()
-plt.savefig("graph_frequency_response.png", dpi=130)
+plt.savefig("graph_frequency_response_tableshaking.png", dpi=130)
 
-print("Saved graph_frequency_response.png")
+print("Saved graph_frequency_response_tableshaking.png")
 
 
 
@@ -350,9 +345,22 @@ ax2.annotate(f"{f[i_peak]:.0f} Hz\nexpected signal: {signal[i_peak]:.1e} (m/s)/s
              xy=(f[i_peak], signal[i_peak]), xytext=(f[i_peak] / 8, signal[i_peak] / 3),
              arrowprops=dict(arrowstyle="->"))
 
+
+# Noise floor estimates (right axis, same units as the expected signal)
+LAMBDA = 633e-9          # m, laser wavelength (assumed HeNe)
+P_RETURN = 100e-6        # W, light coming back into the vibrometer (assumed)
+hnu = 6.626e-34 * 3e8 / LAMBDA                                  # energy of one photon (J)
+dx_shot = LAMBDA / (4 * np.pi) * np.sqrt(2 * hnu / P_RETURN)    # shot-noise motion limit, m/sqrt(Hz)
+noise_shot = w * dx_shot                                        # as speed: (m/s)/sqrt(Hz)
+
+line3, = ax2.loglog(f, noise_shot, color="#5cb85c", linestyle=":", label="physics limit (shot noise)")
+
+
+
 ax.set_xticks([10, 100, 515, 1000, 10000])
 ax.set_xticklabels(["10", "100", "515", "1000", "10000"])
-ax.legend(handles=[line1, line2], loc="lower left")
+#ax.legend(handles=[line1, line2], loc="lower left")
+ax.legend(handles=[line1, line2, line3], loc="lower left")
 ax.grid(True, which="both", alpha=0.3)
 ax.set_title(f"Frequency response and expected signal for a tap (Q = {Q})")
 plt.tight_layout()
