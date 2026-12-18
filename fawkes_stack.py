@@ -263,6 +263,128 @@ ax.set_ylabel("Mirror motion / table motion")
 ax.set_title(f"Simulated frequency response, side-to-side (Q = {Q}, 224 g block)")
 ax.legend()
 ax.grid(True, which="both", alpha=0.3)
+
+
+#_________________________________________
+TABLE_MOTION = 0.1e-9                      # m, assumed table shaking (0.1 nm, quiet lab)
+ax2 = ax.twinx()                           # second y-axis on the right
+ax2.set_yscale("log")
+lo, hi = ax.get_ylim()
+ax2.set_ylim(lo * TABLE_MOTION * 1e9, hi * TABLE_MOTION * 1e9)
+ax2.set_ylabel(f"Mirror motion (nm) if table shakes {TABLE_MOTION*1e9:g} nm")
+
+
+
+
+
+
+
 plt.tight_layout()
 plt.savefig("graph_frequency_response.png", dpi=130)
+
 print("Saved graph_frequency_response.png")
+
+
+
+# ---- 7. Frequency response for a TAP on the mount (side-to-side) ----
+J = 0.002          # N*s, size of the tap (force x contact time), guessed light tap
+comp = 1           # 1 = y = side-to-side
+
+H = np.zeros_like(w, dtype=complex)        # mirror motion per newton of force
+for fn, phi in zip(freqs, modes):
+    wn = 2 * np.pi * fn
+    m_n = fem.assemble_scalar(fem.form(rho * ufl.dot(phi, phi) * ufl.dx))   # how much mass moves in this mode
+    phi_top = phi.x.array.reshape(-1, 3)[top, comp].mean()                    # how much the mount moves in this mode
+    H += phi_top**2 / (m_n * (wn**2 - w**2 + 1j * w * wn / Q))
+
+# Signal strength for one tap (Mode 1, 515 Hz)
+phi1 = modes[0].x.array.reshape(-1, 3)[top, comp].mean()
+m1 = fem.assemble_scalar(fem.form(rho * ufl.dot(modes[0], modes[0]) * ufl.dx))
+M_eff = m1 / phi1**2                       # how heavy the stack "acts" when it sways
+v0 = J / M_eff                             # mirror speed right after the tap (what the vibrometer reads)
+x0 = v0 / (2 * np.pi * freqs[0])           # how far the mirror moves
+print(f"\nTap test ({freqs[0]:.1f} Hz):")
+print(f"  Effective mass: {M_eff*1000:.0f} g")
+print(f"  Mirror speed:   {v0*1000:.2f} mm/s")
+print(f"  Mirror motion:  {x0*1e6:.2f} um")
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+ax.loglog(f, np.abs(H), label="tap on the mount, side-to-side (y)")
+for fn in freqs:
+    ax.axvline(fn, color="0.85", linewidth=0.8, zorder=0)
+i_peak = np.argmax(np.abs(H))
+ax.annotate(f"{f[i_peak]:.0f} Hz\nafter a {J} N*s tap:\nmirror moves {x0*1e6:.2f} um ({v0*1000:.1f} mm/s)",
+            xy=(f[i_peak], np.abs(H)[i_peak]), xytext=(f[i_peak] * 2, np.abs(H)[i_peak] / 5),
+            arrowprops=dict(arrowstyle="->"))
+ax.set_xlabel("Frequency (Hz)")
+ax.set_ylabel("Mirror motion per newton of force (m per N)")
+ax.set_title(f"Simulated frequency response for a tap on the mount (Q = {Q})")
+ax.legend()
+ax.grid(True, which="both", alpha=0.3)
+plt.tight_layout()
+plt.savefig("graph_tap_response.png", dpi=130)
+print("Saved graph_tap_response.png")
+
+# ---- 8. Frequency response AND expected signal strength for a tap, on one graph ----
+T_REC = 1.0            # s, how long the spectrum analyzer records after the tap
+
+response = np.abs(H)                                 # frequency response: mirror motion per newton (m/N)
+signal = np.sqrt(2 / T_REC) * w * np.abs(H) * J      # expected signal after the tap, (m/s)/sqrt(Hz)
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+
+# Line 1 (left axis): frequency response
+line1, = ax.loglog(f, response, color="#4a7ab8", label="frequency response (left axis)")
+ax.set_xlabel("Frequency (Hz)")
+ax.set_ylabel("Mirror motion per newton (m/N)", color="#4a7ab8")
+
+# Line 2 (right axis): expected signal strength
+ax2 = ax.twinx()
+line2, = ax2.loglog(f, signal, color="#e08a2c", linestyle="--",
+                    label=f"expected signal after a {J} N*s tap (right axis)")
+ax2.set_ylabel("Expected signal ((m/s)/sqrt(Hz))", color="#e08a2c")
+
+# Label the peak
+i_peak = np.argmax(signal)
+ax2.annotate(f"{f[i_peak]:.0f} Hz\nexpected signal: {signal[i_peak]:.1e} (m/s)/sqrt(Hz)",
+             xy=(f[i_peak], signal[i_peak]), xytext=(f[i_peak] / 8, signal[i_peak] / 3),
+             arrowprops=dict(arrowstyle="->"))
+
+ax.set_xticks([10, 100, 515, 1000, 10000])
+ax.set_xticklabels(["10", "100", "515", "1000", "10000"])
+ax.legend(handles=[line1, line2], loc="lower left")
+ax.grid(True, which="both", alpha=0.3)
+ax.set_title(f"Frequency response and expected signal for a tap (Q = {Q})")
+plt.tight_layout()
+plt.savefig("graph_tap_signal.png", dpi=130)
+print(f"Peak: {f[i_peak]:.1f} Hz, expected signal {signal[i_peak]:.2e} (m/s)/sqrt(Hz)")
+print("Saved graph_tap_signal.png")
+
+
+
+
+
+
+
+# # ---- 7. Table shaking: how much the mirror actually moves ----
+# TABLE_MOTION = 0.1e-9            # m, how much the table shakes side-to-side (guess: 1 nm)
+
+# mirror_motion = T * TABLE_MOTION          # m, mirror motion at each frequency
+
+# i_peak = np.argmax(mirror_motion)         # where the biggest motion is
+# print(f"\nTable shakes {TABLE_MOTION*1e9:.1f} nm side-to-side:")
+# print(f"  Resonance at {f[i_peak]:.1f} Hz")
+# print(f"  Mirror moves {mirror_motion[i_peak]*1e9:.1f} nm there")
+# print(f"  Mirror speed there: {mirror_motion[i_peak]*w[i_peak]*1000:.4f} mm/s")
+
+# fig, ax = plt.subplots(figsize=(9, 5.5))
+# ax.loglog(f, mirror_motion * 1e9, label=f"table shakes {TABLE_MOTION*1e9:.0f} nm side-to-side")
+# ax.axvline(f[i_peak], color="0.85", linewidth=0.8, zorder=0)
+# ax.set_xlabel("Frequency (Hz)")
+# ax.set_ylabel("Mirror motion (nm)")
+# ax.set_title(f"Mirror motion when the table shakes (Q = {Q})")
+# ax.legend()
+# ax.grid(True, which="both", alpha=0.3)
+# plt.tight_layout()
+# plt.savefig("graph_table_shake_motion.png", dpi=130)
+# print("Saved graph_table_shake_motion.png")
