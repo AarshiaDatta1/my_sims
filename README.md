@@ -32,16 +32,16 @@ The bottom of the base is clamped to the table, similar to how it would be bolte
 
 3. Build the stack. I placed the base, post and mount in the right positions and glued them together into one model.
 
-- `view_stack.py`: draws the assembled stack
+`view_stack.py`: draws the assembled stack
 
-(build the stack)        → ![Stack](stack_good.png)
+       
 
 4. Replace the mount with a block. The real Polaris file has 30 overlapping vendor parts, and the glued model would not mesh. So I replaced the mount with a steel block that has the same volume (27,972 mm³, about 224 g) and the same center of mass as the real mount.
 
 - `measure_mount.py`: measures the real mount's volume, mass and center of mass
 - `build_stack_block.py`: builds the stack with the block, glues it, and meshes it
 
-(replace with a block)   → ![Stack with block](stack_block.png) 
+ ![Stack with block](stack_block.png) 
 
 ## Run the FEA. 
 I used Prof Adhikari's fawkes program (speficially the function compute_eigenmodes_multimaterial) to find the vibration modes, with a different material for each part.
