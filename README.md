@@ -27,7 +27,7 @@ The bottom of the base is clamped to the table, similar to how it would be bolte
 
 - `make_post.py`: makes the post as a STEP file and opens a png file of the drawing 
 - `view_post.py`: draws a STEP file from three sides
-(make the post)          → ![Post](post.png)
+          ![Post](post.png)
 
 
 3. Build the stack. I placed the base, post and mount in the right positions and glued them together into one model.
