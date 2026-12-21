@@ -63,6 +63,54 @@ fawkes_stack.py: builds the mesh (3 mm max element size), runs the eigenmode sol
 
 
 
+## Frequency Response
+
+A frequency response shows how much the mirror moves at each frequency for a given input. The resonance frequency (where the peak is) is set by the stack itself. The input only changes how tall the peak is.
+
+### Table shaking
+
+How much the mirror moves when the table shakes side to side. The left axis is the ratio (mirror motion ÷ table motion). The right axis converts it to nanometers, assuming the table shakes 0.1 nm at 515 Hz (a quiet lab). Only Mode 1 is included.
+
+![Frequency response for table shaking](graph_frequency_response_tableshaking.png)
+
+### Tap on the mount
+
+How much the mirror moves per newton of force when the mount is tapped side to side. All the modes are added together (modal superposition): each mode is treated as a driven, damped mass on a spring, using the frequencies and mode shapes from the FEA.
+
+![Frequency response for a tap](graph_tap_response.png)
+
+## Expected Signal and Noise
+
+The planned experiment is a **tap test**: tap the side of the mount and measure the ringing with the Ometron VQ-400-A-F laser vibrometer. The vibrometer only measures motion along its beam, so it has to point side to side to see the 515 Hz mode.
+
+```
+Stack → laser beam → Vibrometer → Spectrum analyzer → Laptop
+```
+
+![Frequency response and expected signal for a tap](graph_tap_signal.png)
+
+### Expected signal (orange)
+
+- **Tap:** 2 N of force for 1 ms, so J = 0.002 N·s (assumed light tap)
+- **What the spectrum analyzer shows:** signal(f) = √(2/T) × 2πf × |H(f)| × J, where H(f) is the tap frequency response and T = 1 s is the recording time
+- **Result:** the signal peaks at **515 Hz** at about **3.3 × 10⁻⁴ (m/s)/√Hz**
+
+The orange curve has the same shape as the frequency response because a quick tap pushes on every frequency equally. The extra factor of 2πf (motion → speed, since the vibrometer measures speed) tilts it slightly.
+
+### Expected noise (green)
+
+The VQ-400-A-F manual isn't available online, so the noise is estimated with the **shot-noise limit**: the lowest noise any laser vibrometer can reach, set by the random arrival of photons.
+
+δx = (λ / 4π) × √(2hν / P),  δv = 2πf × δx
+
+- λ = 633 nm (assumed HeNe laser)
+- hν = hc/λ ≈ 3.1 × 10⁻¹⁹ J (energy of one photon)
+- P = 100 µW returned to the vibrometer (assumed: a <1 mW Class 2 laser, about 10% returned)
+
+This gives δx ≈ 4 × 10⁻¹⁵ m/√Hz, or about **1.3 × 10⁻¹¹ (m/s)/√Hz at 515 Hz**. The line slopes up because a fixed motion noise turns into more speed noise at higher frequencies.
+
+This is a **lower limit**: the real instrument will be noisier because of its electronics. But even a pessimistic noise floor of 10⁻⁶ (m/s)/√Hz would leave the 515 Hz peak about 300× above the noise.
+
 ## Simplifications 
 
 Multiple simplifications were made in this version of the program: 
@@ -71,3 +119,4 @@ Multiple simplifications were made in this version of the program:
 2. Glued joints. Real parts are bolted, and bolted joints are less stiff, so the real frequencies are probably lower.
 3. No holes in the post.
 4. Mount mass is uncertain. The Thorlabs drawing claims that the mass is about 0.09 kg, but the CAD volume times steel density gives 224 g. Weighing this in real life would settle this simplification. 
+
