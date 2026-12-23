@@ -44,7 +44,7 @@ The bottom of the base is clamped to the table, similar to how it would be bolte
  ![Stack with block](stack_block.png) 
 
 ## Run the FEA. 
-I used Prof Adhikari's fawkes program (speficially the function compute_eigenmodes_multimaterial) to find the vibration modes, with a different material for each part.
+I used Prof. Adhikari's fawkes program (speficially the function compute_eigenmodes_multimaterial) to find the vibration modes, with a different material for each part.
 fawkes_stack.py: builds the mesh (3 mm max element size), runs the eigenmode solver, labels each mode, and makes the graphs
 
 ## Results 
